@@ -24,3 +24,15 @@ resources:
             source: WORKSPACE
             base_parameters:
               catalog: ${var.catalog}
+
+        - task_key: testes_de_qualidade
+          depends_on:
+            - task_key: medalhao
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/testes/testes.sql
+              source: WORKSPACE
+            parameters:
+              catalog: ${var.catalog}
+              hoje: ${var.hoje}

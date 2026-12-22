@@ -23,6 +23,9 @@ variables:
   warehouse_id:
     description: SQL warehouse usado pelas tarefas SQL (Serverless Starter Warehouse)
     default: fb882ab40e29c502
+  hoje:
+    description: Data de referência fixa da gold (última venda da base); nunca current_date()
+    default: "2026-10-31"
 
 targets:
   dev:

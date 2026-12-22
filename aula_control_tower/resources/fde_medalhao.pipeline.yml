@@ -9,9 +9,13 @@ resources:
       continuous: false
       configuration:
         raw_path: ${var.raw_path}
+      # lido no SQL da gold como :hoje
+      parameters:
+        hoje: ${var.hoje}
       libraries:
-        # o prompt 2 acrescenta ../src/gold/**
         - glob:
             include: ../src/bronze/**
         - glob:
             include: ../src/silver/**
+        - glob:
+            include: ../src/gold/**
