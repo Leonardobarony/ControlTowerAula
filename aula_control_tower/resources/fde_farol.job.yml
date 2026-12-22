@@ -12,13 +12,13 @@ resources:
       tags:
         aidevkit_project: ai-dev-kit
       tasks:
-        - task_key: bronze
+        - task_key: medalhao
           pipeline_task:
             pipeline_id: ${resources.pipelines.fde_medalhao.id}
 
         - task_key: conferencia_bronze
           depends_on:
-            - task_key: bronze
+            - task_key: medalhao
           notebook_task:
             notebook_path: ../src/conferencia/00_conferencia_bronze.py
             source: WORKSPACE

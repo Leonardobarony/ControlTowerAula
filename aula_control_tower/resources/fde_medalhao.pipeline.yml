@@ -10,6 +10,8 @@ resources:
       configuration:
         raw_path: ${var.raw_path}
       libraries:
-        # o próximo prompt acrescenta ../src/silver/**
+        # o prompt 2 acrescenta ../src/gold/**
         - glob:
             include: ../src/bronze/**
+        - glob:
+            include: ../src/silver/**
