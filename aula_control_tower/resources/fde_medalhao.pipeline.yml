@@ -1,0 +1,15 @@
+resources:
+  pipelines:
+    fde_medalhao:
+      name: fde_medalhao
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      photon: true
+      continuous: false
+      configuration:
+        raw_path: ${var.raw_path}
+      libraries:
+        # o próximo prompt acrescenta ../src/silver/**
+        - glob:
+            include: ../src/bronze/**

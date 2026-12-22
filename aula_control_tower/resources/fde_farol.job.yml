@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    fde_farol:
+      name: fde_farol
+      # STANDARD: carga diária em lote, sem prazo apertado.
+      performance_target: STANDARD
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/Sao_Paulo
+        pause_status: PAUSED
+      tags:
+        aidevkit_project: ai-dev-kit
+      tasks:
+        - task_key: bronze
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.fde_medalhao.id}
+
+        - task_key: conferencia_bronze
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/conferencia/00_conferencia_bronze.py
+            source: WORKSPACE
+            base_parameters:
+              catalog: ${var.catalog}
