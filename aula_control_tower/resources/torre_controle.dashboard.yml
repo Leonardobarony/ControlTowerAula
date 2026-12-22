@@ -1,0 +1,11 @@
+# Gerado por scripts/gerar_dashboard.py: mude o script, não o JSON nem a tela.
+resources:
+  dashboards:
+    torre_controle:
+      display_name: "Torre de Controle · Farol"
+      file_path: ../src/dashboards/torre_controle.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      # Cada pessoa vê com o próprio acesso às tabelas.
+      embed_credentials: false

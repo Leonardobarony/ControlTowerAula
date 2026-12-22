@@ -1,0 +1,2210 @@
+{
+  "datasets": [
+    {
+      "name": "meta_cartoes",
+      "displayName": "meta_cartoes",
+      "queryLines": [
+        "SELECT\n",
+        "  sum(receita_liquida) / 1e6 AS receita_mi,\n",
+        "  try_divide(sum(receita_liquida) FILTER (WHERE meta IS NOT NULL), sum(meta)) AS atingimento,\n",
+        "  (sum(meta) - sum(receita_liquida) FILTER (WHERE meta IS NOT NULL)) / 1e6 AS falta_mi,\n",
+        "  coalesce(sum(receita_liquida) FILTER (WHERE meta IS NULL), 0) / 1e6 AS sem_meta_mi\n",
+        "FROM receita_meta_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meta_mensal",
+      "displayName": "meta_mensal",
+      "queryLines": [
+        "SELECT mes, sum(receita_liquida) / 1e6 AS receita_mi, sum(meta) / 1e6 AS meta_mi\n",
+        "FROM receita_meta_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max AND meta IS NOT NULL\n",
+        "GROUP BY mes\n",
+        "ORDER BY mes\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meta_canal_linha",
+      "displayName": "meta_canal_linha",
+      "queryLines": [
+        "SELECT\n",
+        "  nome_canal,\n",
+        "  linha_produto,\n",
+        "  sum(receita_liquida) / 1e6 AS receita_mi,\n",
+        "  sum(meta) / 1e6 AS meta_mi,\n",
+        "  try_divide(sum(receita_liquida), sum(meta)) AS atingimento,\n",
+        "  (sum(receita_liquida) - sum(meta)) / 1e6 AS diferenca_mi\n",
+        "FROM receita_meta_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max AND meta IS NOT NULL\n",
+        "GROUP BY nome_canal, linha_produto\n",
+        "ORDER BY diferenca_mi\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "clientes_cartoes",
+      "displayName": "clientes_cartoes",
+      "queryLines": [
+        "WITH por_cliente AS (\n",
+        "  SELECT cod_cliente, sum(receita_liquida) AS receita, sum(pedidos) AS pedidos\n",
+        "  FROM receita_cliente_mensal\n",
+        "  WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "  GROUP BY cod_cliente\n",
+        "),\n",
+        "posicao AS (\n",
+        "  SELECT *, row_number() OVER (\n",
+        "    ORDER BY CASE WHEN cod_cliente = 'sem cadastro' THEN 1 ELSE 0 END, receita DESC NULLS LAST) AS lugar\n",
+        "  FROM por_cliente\n",
+        ")\n",
+        "SELECT\n",
+        "  count_if(cod_cliente <> 'sem cadastro' AND receita > 0) AS clientes,\n",
+        "  sum(pedidos) AS pedidos,\n",
+        "  try_divide(sum(receita) FILTER (WHERE lugar <= 10 AND cod_cliente <> 'sem cadastro'), sum(receita)) AS peso_top10\n",
+        "FROM posicao\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "receita_regiao",
+      "displayName": "receita_regiao",
+      "queryLines": [
+        "WITH r AS (\n",
+        "  SELECT regiao AS nome, sum(receita_liquida) / 1e6 AS receita_mi\n",
+        "  FROM receita_cliente_mensal\n",
+        "  WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "  GROUP BY regiao\n",
+        ")\n",
+        "SELECT nome, receita_mi, CASE WHEN receita_mi = max(receita_mi) OVER () THEN 'Maior' ELSE 'Demais' END AS destaque\n",
+        "FROM r\n",
+        "ORDER BY receita_mi DESC\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "receita_segmento",
+      "displayName": "receita_segmento",
+      "queryLines": [
+        "WITH r AS (\n",
+        "  SELECT segmento AS nome, sum(receita_liquida) / 1e6 AS receita_mi\n",
+        "  FROM receita_cliente_mensal\n",
+        "  WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "  GROUP BY segmento\n",
+        ")\n",
+        "SELECT nome, receita_mi, CASE WHEN receita_mi = max(receita_mi) OVER () THEN 'Maior' ELSE 'Demais' END AS destaque\n",
+        "FROM r\n",
+        "ORDER BY receita_mi DESC\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "maiores_clientes",
+      "displayName": "maiores_clientes",
+      "queryLines": [
+        "SELECT cod_cliente, nome_cliente, segmento, uf, sum(receita_liquida) / 1e6 AS receita_mi, sum(pedidos) AS pedidos\n",
+        "FROM receita_cliente_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max AND cod_cliente <> 'sem cadastro'\n",
+        "GROUP BY cod_cliente, nome_cliente, segmento, uf\n",
+        "ORDER BY receita_mi DESC NULLS LAST\n",
+        "LIMIT 15\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "defeitos_cartoes",
+      "displayName": "defeitos_cartoes",
+      "queryLines": [
+        "SELECT\n",
+        "  sum(defeitos) AS defeitos,\n",
+        "  sum(custo_reparo) / 1e6 AS custo_mi,\n",
+        "  try_divide(1000 * sum(defeitos), sum(unidades_vendidas)) AS por_mil,\n",
+        "  sum(em_aberto) AS em_aberto\n",
+        "FROM qualidade_produto_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "defeitos_mensal",
+      "displayName": "defeitos_mensal",
+      "queryLines": [
+        "SELECT mes, sum(defeitos) AS defeitos\n",
+        "FROM qualidade_produto_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "GROUP BY mes\n",
+        "ORDER BY mes\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "custo_causa",
+      "displayName": "custo_causa",
+      "queryLines": [
+        "WITH r AS (\n",
+        "  SELECT\n",
+        "    CASE causa\n",
+        "      WHEN 'eletrica_eletronica' THEN 'Elétrica/eletrônica'\n",
+        "      WHEN 'vazamento_vedacao' THEN 'Vazamento/vedação'\n",
+        "      WHEN 'refrigeracao_aquecimento' THEN 'Refrigeração/aquecimento'\n",
+        "      WHEN 'mecanica_ruido' THEN 'Mecânica/ruído'\n",
+        "      WHEN 'dano_fisico' THEN 'Dano físico'\n",
+        "      WHEN 'sem_classificacao' THEN 'Sem classificação'\n",
+        "      ELSE causa\n",
+        "    END AS nome,\n",
+        "    sum(custo_reparo) / 1e3 AS custo_mil\n",
+        "  FROM defeitos_por_causa\n",
+        "  WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "  GROUP BY 1\n",
+        ")\n",
+        "SELECT nome, custo_mil, CASE WHEN custo_mil = max(custo_mil) OVER () THEN 'Maior' ELSE 'Demais' END AS destaque\n",
+        "FROM r\n",
+        "ORDER BY custo_mil DESC\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "defeitos_produto",
+      "displayName": "defeitos_produto",
+      "queryLines": [
+        "SELECT\n",
+        "  cod_produto,\n",
+        "  nome_produto,\n",
+        "  linha_produto,\n",
+        "  sum(defeitos) AS defeitos,\n",
+        "  try_divide(1000 * sum(defeitos), sum(unidades_vendidas)) AS por_mil,\n",
+        "  sum(custo_reparo) / 1e3 AS custo_mil,\n",
+        "  try_divide(sum(soma_notas), sum(qtd_notas)) AS nota,\n",
+        "  try_divide(sum(soma_dias_para_encerrar), sum(qtd_encerrados)) AS dias\n",
+        "FROM qualidade_produto_mensal\n",
+        "WHERE mes BETWEEN :periodo.min AND :periodo.max\n",
+        "GROUP BY cod_produto, nome_produto, linha_produto\n",
+        "HAVING sum(defeitos) > 0\n",
+        "ORDER BY custo_mil DESC\n"
+      ],
+      "parameters": [
+        {
+          "displayName": "Período",
+          "keyword": "periodo",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "2026-01-01"
+              },
+              "max": {
+                "value": "2026-10-31"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "meta",
+      "displayName": "Batemos a meta?",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "meta_titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Batemos a meta?\n",
+                "\n",
+                "O atingimento compara só a receita que tem meta. A receita sem meta fica fora dessa conta e tem um cartão próprio."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_periodo",
+            "queries": [
+              {
+                "name": "periodo_meta_cartoes",
+                "query": {
+                  "datasetName": "meta_cartoes",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_meta_mensal",
+                "query": {
+                  "datasetName": "meta_mensal",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_meta_canal_linha",
+                "query": {
+                  "datasetName": "meta_canal_linha",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_meta_cartoes"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_meta_mensal"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_meta_canal_linha"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "range": {
+                    "dataType": "DATE",
+                    "min": {
+                      "value": "2026-01-01"
+                    },
+                    "max": {
+                      "value": "2026-10-31"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Período"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_receita",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_cartoes",
+                  "fields": [
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "receita_mi",
+                  "displayName": "Receita total",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    },
+                    "hideGroupSeparator": false
+                  },
+                  "formatTemplate": "R$ {{ @formatted }} mi"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Receita total"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_atingimento",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_cartoes",
+                  "fields": [
+                    {
+                      "name": "atingimento",
+                      "expression": "`atingimento`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "atingimento",
+                  "displayName": "Atingimento da meta",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Atingimento da meta"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_falta",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_cartoes",
+                  "fields": [
+                    {
+                      "name": "falta_mi",
+                      "expression": "`falta_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "falta_mi",
+                  "displayName": "Faltou para a meta",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    },
+                    "hideGroupSeparator": false
+                  },
+                  "formatTemplate": "R$ {{ @formatted }} mi"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Faltou para a meta"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_sem_meta",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_cartoes",
+                  "fields": [
+                    {
+                      "name": "sem_meta_mi",
+                      "expression": "`sem_meta_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sem_meta_mi",
+                  "displayName": "Receita sem meta",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    },
+                    "hideGroupSeparator": false
+                  },
+                  "formatTemplate": "R$ {{ @formatted }} mi"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Receita sem meta"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_linha",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_mensal",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    },
+                    {
+                      "name": "meta_mi",
+                      "expression": "`meta_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "R$ milhões"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "receita_mi",
+                      "displayName": "Receita"
+                    },
+                    {
+                      "fieldName": "meta_mi",
+                      "displayName": "Meta"
+                    }
+                  ]
+                },
+                "color": {
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Receita",
+                        "color": "#E3EBE7"
+                      },
+                      {
+                        "value": "Meta",
+                        "color": "#D4A845"
+                      }
+                    ]
+                  },
+                  "legend": {
+                    "hide": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Receita × meta por mês"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 7,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_mapa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_canal_linha",
+                  "fields": [
+                    {
+                      "name": "linha_produto",
+                      "expression": "`linha_produto`"
+                    },
+                    {
+                      "name": "nome_canal",
+                      "expression": "`nome_canal`"
+                    },
+                    {
+                      "name": "atingimento",
+                      "expression": "`atingimento`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "linha_produto",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "y": {
+                  "fieldName": "nome_canal",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "color": {
+                  "fieldName": "atingimento",
+                  "displayName": "Atingimento",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "scale": {
+                    "type": "quantitative",
+                    "colorRamp": {
+                      "mode": "custom-sequential",
+                      "colors": {
+                        "start": "#D4A845",
+                        "end": "#E3EBE7"
+                      }
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Atingimento por canal e linha: mais dourado, mais longe da meta"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 5,
+            "width": 5,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "meta_tabela",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "meta_canal_linha",
+                  "fields": [
+                    {
+                      "name": "nome_canal",
+                      "expression": "`nome_canal`"
+                    },
+                    {
+                      "name": "linha_produto",
+                      "expression": "`linha_produto`"
+                    },
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    },
+                    {
+                      "name": "meta_mi",
+                      "expression": "`meta_mi`"
+                    },
+                    {
+                      "name": "atingimento",
+                      "expression": "`atingimento`"
+                    },
+                    {
+                      "name": "diferenca_mi",
+                      "expression": "`diferenca_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "nome_canal",
+                    "displayName": "Canal"
+                  },
+                  {
+                    "fieldName": "linha_produto",
+                    "displayName": "Linha"
+                  },
+                  {
+                    "fieldName": "receita_mi",
+                    "displayName": "Receita (R$ mi)",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "meta_mi",
+                    "displayName": "Meta (R$ mi)",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "atingimento",
+                    "displayName": "Atingimento",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "diferenca_mi",
+                    "displayName": "Diferença (R$ mi)",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Onde faltou mais, da maior falta para a menor"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "clientes",
+      "displayName": "Onde e para quem vendemos?",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "clientes_titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Onde e para quem vendemos?\n",
+                "\n",
+                "Receita líquida faturada. \"Sem cadastro\" é venda cujo cliente não está no cadastro."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_periodo",
+            "queries": [
+              {
+                "name": "periodo_clientes_cartoes",
+                "query": {
+                  "datasetName": "clientes_cartoes",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_receita_regiao",
+                "query": {
+                  "datasetName": "receita_regiao",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_receita_segmento",
+                "query": {
+                  "datasetName": "receita_segmento",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_maiores_clientes",
+                "query": {
+                  "datasetName": "maiores_clientes",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_clientes_cartoes"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_receita_regiao"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_receita_segmento"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_maiores_clientes"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "range": {
+                    "dataType": "DATE",
+                    "min": {
+                      "value": "2026-01-01"
+                    },
+                    "max": {
+                      "value": "2026-10-31"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Período"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_ativos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes_cartoes",
+                  "fields": [
+                    {
+                      "name": "clientes",
+                      "expression": "`clientes`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "clientes",
+                  "displayName": "Clientes ativos",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clientes ativos"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_pedidos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes_cartoes",
+                  "fields": [
+                    {
+                      "name": "pedidos",
+                      "expression": "`pedidos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "pedidos",
+                  "displayName": "Pedidos",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Pedidos"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_top10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes_cartoes",
+                  "fields": [
+                    {
+                      "name": "peso_top10",
+                      "expression": "`peso_top10`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "peso_top10",
+                  "displayName": "Peso dos 10 maiores clientes na receita",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Peso dos 10 maiores clientes na receita"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_regiao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "receita_regiao",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    },
+                    {
+                      "name": "destaque",
+                      "expression": "`destaque`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "receita_mi",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "R$ milhões"
+                  },
+                  "displayName": "R$ milhões"
+                },
+                "y": {
+                  "fieldName": "nome",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "color": {
+                  "fieldName": "destaque",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Maior",
+                        "color": "#D4A845"
+                      },
+                      {
+                        "value": "Demais",
+                        "color": "#E3EBE7"
+                      }
+                    ]
+                  },
+                  "legend": {
+                    "hide": true
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Receita por região"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_segmento",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "receita_segmento",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    },
+                    {
+                      "name": "destaque",
+                      "expression": "`destaque`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "receita_mi",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "R$ milhões"
+                  },
+                  "displayName": "R$ milhões"
+                },
+                "y": {
+                  "fieldName": "nome",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "color": {
+                  "fieldName": "destaque",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Maior",
+                        "color": "#D4A845"
+                      },
+                      {
+                        "value": "Demais",
+                        "color": "#E3EBE7"
+                      }
+                    ]
+                  },
+                  "legend": {
+                    "hide": true
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Receita por segmento"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "clientes_tabela",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "maiores_clientes",
+                  "fields": [
+                    {
+                      "name": "nome_cliente",
+                      "expression": "`nome_cliente`"
+                    },
+                    {
+                      "name": "segmento",
+                      "expression": "`segmento`"
+                    },
+                    {
+                      "name": "uf",
+                      "expression": "`uf`"
+                    },
+                    {
+                      "name": "receita_mi",
+                      "expression": "`receita_mi`"
+                    },
+                    {
+                      "name": "pedidos",
+                      "expression": "`pedidos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "nome_cliente",
+                    "displayName": "Cliente"
+                  },
+                  {
+                    "fieldName": "segmento",
+                    "displayName": "Segmento"
+                  },
+                  {
+                    "fieldName": "uf",
+                    "displayName": "UF"
+                  },
+                  {
+                    "fieldName": "receita_mi",
+                    "displayName": "Receita (R$ mi)",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "pedidos",
+                    "displayName": "Pedidos",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Os 15 maiores clientes"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "produtos",
+      "displayName": "Qual produto dá problema?",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "produtos_titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Qual produto dá problema?\n",
+                "\n",
+                "Defeito é todo chamado que não é de instalação."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_periodo",
+            "queries": [
+              {
+                "name": "periodo_defeitos_cartoes",
+                "query": {
+                  "datasetName": "defeitos_cartoes",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_defeitos_mensal",
+                "query": {
+                  "datasetName": "defeitos_mensal",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_custo_causa",
+                "query": {
+                  "datasetName": "custo_causa",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "periodo_defeitos_produto",
+                "query": {
+                  "datasetName": "defeitos_produto",
+                  "parameters": [
+                    {
+                      "name": "periodo",
+                      "keyword": "periodo"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_defeitos_cartoes"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_defeitos_mensal"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_custo_causa"
+                  },
+                  {
+                    "parameterName": "periodo",
+                    "queryName": "periodo_defeitos_produto"
+                  }
+                ]
+              },
+              "selection": {
+                "defaultSelection": {
+                  "range": {
+                    "dataType": "DATE",
+                    "min": {
+                      "value": "2026-01-01"
+                    },
+                    "max": {
+                      "value": "2026-10-31"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Período"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_defeitos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_cartoes",
+                  "fields": [
+                    {
+                      "name": "defeitos",
+                      "expression": "`defeitos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "defeitos",
+                  "displayName": "Defeitos",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Defeitos"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_custo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_cartoes",
+                  "fields": [
+                    {
+                      "name": "custo_mi",
+                      "expression": "`custo_mi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "custo_mi",
+                  "displayName": "Custo de reparo",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    },
+                    "hideGroupSeparator": false
+                  },
+                  "formatTemplate": "R$ {{ @formatted }} mi"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Custo de reparo"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_por_mil",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_cartoes",
+                  "fields": [
+                    {
+                      "name": "por_mil",
+                      "expression": "`por_mil`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "por_mil",
+                  "displayName": "Defeitos por mil unidades vendidas",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Defeitos por mil unidades vendidas"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_abertos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_cartoes",
+                  "fields": [
+                    {
+                      "name": "em_aberto",
+                      "expression": "`em_aberto`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "em_aberto",
+                  "displayName": "Chamados em aberto",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    },
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Chamados em aberto"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_linha",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_mensal",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "defeitos",
+                      "expression": "`defeitos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Defeitos"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "defeitos",
+                      "displayName": "Defeitos"
+                    }
+                  ]
+                },
+                "color": {
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Defeitos",
+                        "color": "#E3EBE7"
+                      }
+                    ]
+                  },
+                  "legend": {
+                    "hide": true
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Defeitos por mês"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_causa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "custo_causa",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "custo_mil",
+                      "expression": "`custo_mil`"
+                    },
+                    {
+                      "name": "destaque",
+                      "expression": "`destaque`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "custo_mil",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "R$ mil"
+                  },
+                  "displayName": "R$ mil"
+                },
+                "y": {
+                  "fieldName": "nome",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "color": {
+                  "fieldName": "destaque",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Maior",
+                        "color": "#D4A845"
+                      },
+                      {
+                        "value": "Demais",
+                        "color": "#E3EBE7"
+                      }
+                    ]
+                  },
+                  "legend": {
+                    "hide": true
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Custo de reparo por causa"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_nota",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Como ler:** a taxa sobe mês a mês também porque os chamados são de produtos vendidos em meses anteriores. Compare produtos entre si, não o começo com o fim do período."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "produtos_tabela",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "defeitos_produto",
+                  "fields": [
+                    {
+                      "name": "nome_produto",
+                      "expression": "`nome_produto`"
+                    },
+                    {
+                      "name": "linha_produto",
+                      "expression": "`linha_produto`"
+                    },
+                    {
+                      "name": "defeitos",
+                      "expression": "`defeitos`"
+                    },
+                    {
+                      "name": "por_mil",
+                      "expression": "`por_mil`"
+                    },
+                    {
+                      "name": "custo_mil",
+                      "expression": "`custo_mil`"
+                    },
+                    {
+                      "name": "nota",
+                      "expression": "`nota`"
+                    },
+                    {
+                      "name": "dias",
+                      "expression": "`dias`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "nome_produto",
+                    "displayName": "Produto"
+                  },
+                  {
+                    "fieldName": "linha_produto",
+                    "displayName": "Linha"
+                  },
+                  {
+                    "fieldName": "defeitos",
+                    "displayName": "Defeitos",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "por_mil",
+                    "displayName": "Defeitos por mil",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "custo_mil",
+                    "displayName": "Custo (R$ mil)",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "nota",
+                    "displayName": "Nota média",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  },
+                  {
+                    "fieldName": "dias",
+                    "displayName": "Dias para encerrar",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "hideGroupSeparator": false
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Produtos, do maior custo de reparo para o menor"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 9
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#11322B",
+        "dark": "#11322B"
+      },
+      "widgetBackgroundColor": {
+        "light": "#11322B",
+        "dark": "#11322B"
+      },
+      "widgetBorderColor": {
+        "light": "#E3EBE7",
+        "dark": "#E3EBE7"
+      },
+      "fontColor": {
+        "light": "#E3EBE7",
+        "dark": "#E3EBE7"
+      },
+      "selectionColor": {
+        "light": "#D4A845",
+        "dark": "#D4A845"
+      },
+      "visualizationColors": [
+        "#E3EBE7",
+        "#D4A845",
+        "#9DB8AE",
+        "#6F9488"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

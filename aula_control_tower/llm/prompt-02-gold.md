@@ -188,12 +188,14 @@ testes, com esperado e obtido.
 ## O que conferir
 
 ```sql
--- pergunta 1 do dono: batemos a meta? (só até hoje; a meta de nov e dez/2026 ainda não venceu)
+-- pergunta 1 do dono: batemos a meta? Só até hoje (a meta de nov e dez/2026 ainda não venceu) e só
+-- onde há meta: receita sem meta não tem com o que comparar
 SELECT YEAR(mes) AS ano, ROUND(SUM(receita_liquida) / 1e6, 2) AS receita_mi, ROUND(SUM(meta) / 1e6, 2) AS meta_mi,
        ROUND(SUM(receita_liquida) / SUM(meta), 3) AS atingimento
 FROM fde_desafio.gold.receita_meta_mensal
-WHERE mes <= DATE'2026-10-31' GROUP BY 1 ORDER BY 1;
--- 2025: 1.081,17 × 1.086,25 (99,5%) | 2026: 938,94 × 943,34 (99,5%). Quase, nos dois anos.
+WHERE mes <= DATE'2026-10-31' AND meta IS NOT NULL GROUP BY 1 ORDER BY 1;
+-- 2025: 1.079,48 × 1.086,25 (99,4%) | 2026: 925,85 × 943,34 (98,1%). Não batemos, e 2026 está pior.
+-- sem o filtro da meta, 2026 daria 99,5%: R$ 13,09 mi de receita sem meta entrariam na conta
 
 -- onde está o buraco em 2026
 SELECT nome_canal, linha_produto, ROUND(SUM(receita_liquida) / SUM(meta), 3) AS atingimento,
@@ -218,7 +220,7 @@ FROM fde_desafio.gold.qualidade_produto_mensal GROUP BY 1 ORDER BY por_mil DESC 
 Os números são os da raw de 22/12/2026. Linhas esperadas: `receita_meta_mensal` 456,
 `receita_cliente_mensal` 6.517 e `qualidade_produto_mensal` 792.
 
-> *"O dono perguntou se batemos a meta. Faltou meio por cento, e o buraco é Cocção. Perguntou qual
+> *"O dono perguntou se batemos a meta. Em 2026 faltaram quase dois por cento, e o pior é Cocção. Perguntou qual
 > produto dá problema. Depende: a Lava e Seca quebra mais, a Lavadora 17kg custa mais. São duas
 > decisões diferentes, e agora as duas têm número."*
 
@@ -232,7 +234,8 @@ Os números são os da raw de 22/12/2026. Linhas esperadas: `receita_meta_mensal
 | Teste 1 falha por alguns milhões a menos | `JOIN` comum tirou o que não tem cadastro | `LEFT JOIN`, com 'sem cadastro' |
 | Teste 2 falha, ou receita maior que a esperada | O cadastro tem mais de uma linha por código e o `JOIN` multiplicou | Use `clientes_atuais` e `produtos_atuais` (uma linha por código) |
 | Teste 5 falha com o dobro de chamados | Contou todas as versões do chamado | `chamados_atuais`, com `row_number` por `id_chamado` |
-| Atingimento de 2026 muito abaixo de 99% | A soma da meta incluiu nov e dez, que ainda não aconteceram | Filtre `mes <= hoje` |
+| Atingimento de 2026 em 99,5% em vez de 98,1% | A receita sem meta entrou na conta | Filtre `meta IS NOT NULL` |
+| Atingimento de 2026 muito abaixo de 98% | A soma da meta incluiu nov e dez, que ainda não aconteceram | Filtre `mes <= hoje` |
 | Taxa de defeito absurda num mês | Defeito é do mês do chamado e unidade é do mês da venda | Compare períodos longos, não um mês isolado |
 | Parâmetro `:hoje` não encontrado | Faltou `parameters` no pipeline (é recurso Beta) | Declare `parameters: hoje` no yml; se não for aceito, `configuration` com `hoje` e `DATE'${hoje}'` no SQL |
 | Tabela não encontrada, ou lida da bronze | Nome sem schema: o padrão do pipeline é `bronze` | `silver.<tabela>` e `gold.<tabela>`, sempre |
