@@ -7,6 +7,12 @@ bundle:
 include:
   - resources/*.yml
 
+# Skills do agente e prompts da aula ficam só no repositório: não sobem para o workspace.
+sync:
+  exclude:
+    - .claude/**
+    - llm/**
+
 variables:
   catalog:
     description: Catálogo do desafio (schemas bronze, silver e gold já existem)
