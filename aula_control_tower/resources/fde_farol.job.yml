@@ -1,3 +1,9 @@
+# O job inteiro, toda segunda às 6h (São Paulo). Quatro tarefas:
+#   medalhao             atualiza bronze, silver e gold (pipeline fde_medalhao)
+#   depois dela, em paralelo:
+#   conferencia_bronze   compara a bronze com os arquivos do volume
+#   testes_de_qualidade  10 testes da gold; quebra o job se um número não bater
+#   causa_com_ia         classifica por IA os motivos novos de chamado (gold.motivo_causa)
 resources:
   jobs:
     fde_farol:
@@ -6,9 +12,10 @@ resources:
       performance_target: STANDARD
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 6 * * ?"
+        quartz_cron_expression: "0 0 6 ? * MON"
         timezone_id: America/Sao_Paulo
-        pause_status: PAUSED
+        # Escrito aqui, vale mais que o preset PAUSED do target dev.
+        pause_status: UNPAUSED
       tags:
         aidevkit_project: ai-dev-kit
       tasks:
@@ -36,3 +43,14 @@ resources:
             parameters:
               catalog: ${var.catalog}
               hoje: ${var.hoje}
+
+        - task_key: causa_com_ia
+          depends_on:
+            - task_key: medalhao
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/ia/motivos_classificados.sql
+              source: WORKSPACE
+            parameters:
+              catalog: ${var.catalog}
