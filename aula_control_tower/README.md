@@ -310,6 +310,10 @@ SET causa = 'refrigeracao_aquecimento', metodo = 'manual'
 WHERE motivo = 'Queimador não acende';
 ```
 
+**O job falhou.** O Databricks manda um e-mail para quem publicou o job. Abra a execução pelo link e veja a tarefa
+em vermelho. Para avisar mais pessoas, inclua os e-mails em `on_failure`, em `resources/fde_farol.job.yml`, e faça o
+deploy.
+
 **Pausar o agendamento.** Troque para `pause_status: PAUSED` em `resources/fde_farol.job.yml` e faça o deploy.
 Se pausar só pela tela, o próximo deploy ativa de novo.
 

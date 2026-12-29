@@ -18,6 +18,10 @@ resources:
         timezone_id: America/Sao_Paulo
         # Escrito aqui, vale mais que o preset PAUSED do target dev.
         pause_status: UNPAUSED
+      # Se qualquer tarefa falhar, avisa por e-mail quem publicou o job.
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
       tags:
         aidevkit_project: ai-dev-kit
       tasks:
