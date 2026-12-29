@@ -1,0 +1,10 @@
+# Gerado por scripts/gerar_genie.py: mude o script, não o JSON nem a tela.
+# Num ambiente novo, as metric views precisam existir antes: publique sem este arquivo, rode a
+# tarefa metricas_governadas do job fde_farol e só então publique com ele.
+resources:
+  genie_spaces:
+    farol:
+      title: "Farol · Vendas e Qualidade"
+      description: "Responde em português sobre meta, receita, clientes, defeitos e custo de reparo, com dados de janeiro de 2025 a outubro de 2026. Não tem margem, lucro, estoque, fornecedor, vendedor nem previsão."
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/genie/farol.geniespace.json

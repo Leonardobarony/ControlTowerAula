@@ -1,19 +1,20 @@
 # Torre de Controle · Farol
 
 Projeto de estudo em Databricks que transforma arquivos brutos de vendas, metas e assistência técnica
-de uma empresa de eletrodomésticos em um dashboard que responde a três perguntas do dono:
+de uma empresa de eletrodomésticos em um dashboard que responde a três perguntas do dono, e em um agente de
+IA que responde às outras em português:
 
 1. **Batemos a meta?**
 2. **Onde e para quem vendemos?**
 3. **Qual produto dá problema?**
 
-Tudo é código: pipeline, job, testes e dashboard são publicados juntos por um
+Tudo é código: pipeline, job, testes, dashboard e agente são publicados juntos por um
 [Declarative Automation Bundle](https://docs.databricks.com/dev-tools/bundles/index.html). O job roda
 sozinho toda segunda-feira às 6h (horário de São Paulo).
 
 **Neste documento:** [Como funciona](#como-funciona) · [Dados de origem](#dados-de-origem) ·
 [Camadas](#as-camadas) · [Regras de negócio](#regras-de-negócio) · [Job](#o-job-fde_farol) ·
-[Testes](#testes-e-conferências) · [Dashboard](#o-dashboard) · [Como rodar](#como-rodar) ·
+[Testes](#testes-e-conferências) · [Dashboard](#o-dashboard) · [Agente](#o-agente) · [Como rodar](#como-rodar) ·
 [Manutenção](#manutenção) · [Estrutura](#estrutura-do-repositório)
 
 ## Como funciona
@@ -30,6 +31,9 @@ flowchart LR
     silver --> ia["Causa dos defeitos<br/>por IA"]
     gold --> dash["Dashboard<br/>Torre de Controle · Farol"]
     ia --> dash
+    gold --> mv["Metric views<br/>fórmula dos indicadores"]
+    mv --> agente["Agente<br/>Farol · Vendas e Qualidade"]
+    ia --> agente
 ```
 
 Cada camada tem uma responsabilidade só:
@@ -98,6 +102,19 @@ elétrica/eletrônica, vazamento/vedação, refrigeração/aquecimento, mecânic
 - `gold.motivo_causa` guarda a causa de cada motivo. Só motivo **novo** vai para a IA; os demais já estão gravados.
 - `gold.defeitos_por_causa` é uma view com os defeitos e o custo de reparo por mês, produto e causa.
 
+### Metric views · `src/metricas/metricas.sql`
+
+Guardam a fórmula de cada indicador num lugar só. Quem consulta escreve `MEASURE(atingimento)`, e a conta sai
+certa em qualquer recorte: mês, canal, linha ou total.
+
+| Metric view | Lê | Indicadores |
+|---|---|---|
+| `gold.mv_receita_meta` | `receita_meta_mensal` | receita, meta, atingimento, quanto faltou, receita sem meta |
+| `gold.mv_clientes` | `receita_cliente_mensal` | receita, pedidos, clientes ativos |
+| `gold.mv_qualidade` | `qualidade_produto_mensal` | defeitos, defeitos por mil, custo de reparo, nota, prazo |
+
+O dashboard ainda faz as próprias contas, com as mesmas regras.
+
 ## Regras de negócio
 
 | Tema | Regra |
@@ -140,6 +157,8 @@ flowchart LR
     medalhao["medalhao<br/>bronze, silver e gold"] --> conf["conferencia_bronze"]
     medalhao --> testes["testes_de_qualidade"]
     medalhao --> causa["causa_com_ia"]
+    testes --> metricas["metricas_governadas"]
+    causa --> metricas
 ```
 
 | Tarefa | O que faz |
@@ -148,8 +167,9 @@ flowchart LR
 | `conferencia_bronze` | Compara cada tabela da bronze com os arquivos do volume |
 | `testes_de_qualidade` | Roda os 10 testes da gold |
 | `causa_com_ia` | Classifica os motivos novos e confere o resultado |
+| `metricas_governadas` | Recria as metric views e confere se batem com a gold |
 
-As três últimas rodam em paralelo. Se uma encontrar um número errado, o job falha. Nesse momento a gold já foi
+As três do meio rodam em paralelo; `metricas_governadas` só roda se os testes e a causa passarem. Se uma encontrar um número errado, o job falha. Nesse momento a gold já foi
 atualizada: a falha **avisa** do erro, mas não impede que o dashboard mostre os dados novos.
 
 ## Testes e conferências
@@ -161,6 +181,8 @@ atualizada: a falha **avisa** do erro, mas não impede que o dashboard mostre os
   receita, meta, unidades e chamados batem, se nenhum item se perdeu, se não há linha repetida e se não há
   receita depois de "hoje".
 - **IA:** nenhum motivo sem causa, nenhum motivo repetido, e total de defeitos e custo iguais aos da origem.
+- **Metric views:** receita, atingimento, defeitos e custo iguais aos das tabelas da gold.
+- **Agente:** 15 perguntas com resposta conhecida, rodadas à mão (veja [O agente](#o-agente)).
 
 Os testes rodam no Databricks, dentro do job. Ainda não há testes locais: a pasta `tests/` só tem a
 configuração do pytest que veio do template.
@@ -186,6 +208,24 @@ na tela do Databricks ou direto no JSON se perde.
 python scripts/gerar_dashboard.py
 ```
 
+## O agente
+
+**Farol · Vendas e Qualidade** é um Genie: recebe a pergunta em português, escreve o SQL, consulta a gold e
+responde com o número e o período. Ele lê as três metric views e `defeitos_por_causa`.
+
+- **Responde:** meta, receita, clientes, defeitos e custo de reparo. Em "O que pode dar errado no próximo mês?",
+  mostra sinais, não previsão.
+- **Recusa:** margem, lucro, estoque, fornecedor, vendedor e previsão. A base não tem esses dados.
+
+Quem pergunta precisa de acesso ao agente, às fontes que ele lê e ao SQL warehouse.
+
+**Para mudar o agente**, edite `scripts/gerar_genie.py`, gere o JSON e faça o deploy. O benchmark de 15 perguntas
+está no mesmo script e no [prompt 5](llm/prompt-05-agente.md#o-benchmark); rode-o de novo depois de cada mudança.
+
+```bash
+python scripts/gerar_genie.py
+```
+
 ## Como rodar
 
 ### Pré-requisitos
@@ -194,7 +234,7 @@ python scripts/gerar_dashboard.py
 - Catálogo `fde_desafio` com os schemas `bronze`, `silver` e `gold`. O bundle não os cria.
 - Volume `fde_desafio.bronze.raw` com os arquivos, nas pastas listadas em [Dados de origem](#dados-de-origem).
 - [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install) 1.0 ou mais recente.
-- Python 3.12, só para gerar o dashboard.
+- Python 3.12, só para gerar o dashboard e o agente.
 
 ### 1. Ajuste o `databricks.yml` ao seu ambiente
 
@@ -205,7 +245,13 @@ python scripts/gerar_dashboard.py
 | Usuário (só para `prod`) | `root_path` e `permissions` |
 | Catálogo e volume, se forem outros | `variables.catalog` e `variables.raw_path`, e de novo em `targets.prod.variables` |
 
+O catálogo também está escrito em `src/metricas/metricas.sql` e em `GOLD`, no `scripts/gerar_genie.py`.
+
 ### 2. Publique e execute
+
+> **Primeira vez num ambiente novo:** o agente não pode ser criado antes das metric views. Tire
+> `farol.genie.yml` da pasta `resources`, faça o deploy e rode o job. Depois devolva o arquivo e faça o deploy de
+> novo.
 
 Rode os comandos nesta pasta (`aula_control_tower`):
 
@@ -216,7 +262,7 @@ databricks bundle validate --profile <seu-perfil>
 databricks bundle deploy   --profile <seu-perfil>
 databricks bundle run fde_farol --profile <seu-perfil>
 
-# links do job, do pipeline e do dashboard
+# links do job, do pipeline, do dashboard e do agente
 databricks bundle summary  --profile <seu-perfil>
 ```
 
@@ -232,7 +278,8 @@ O destino padrão é `dev`.
 
 1. Atualize a variável `hoje` no `databricks.yml`.
 2. Atualize `PERIODO_INICIAL` em `scripts/gerar_dashboard.py` e rode o script.
-3. Faça o deploy e execute o job.
+3. Atualize `HOJE` em `scripts/gerar_genie.py` e rode o script.
+4. Faça o deploy e execute o job.
 
 **A IA classificou um motivo errado.** Corrija na tabela; as próximas execuções não desfazem a correção:
 
@@ -256,16 +303,20 @@ aula_control_tower/
 ├── resources/
 │   ├── fde_medalhao.pipeline.yml     pipeline bronze → silver → gold
 │   ├── fde_farol.job.yml             job semanal
-│   └── torre_controle.dashboard.yml  dashboard
+│   ├── torre_controle.dashboard.yml  dashboard
+│   └── farol.genie.yml               agente
 ├── src/
 │   ├── bronze/                 ingestão dinâmica dos arquivos
 │   ├── silver/                 tipagem, um arquivo por tabela
 │   ├── gold/                   regras de negócio e as três tabelas finais
 │   ├── ia/                     causa dos defeitos com ai_classify
+│   ├── metricas/               metric views com a fórmula dos indicadores
 │   ├── conferencia/            bronze × arquivos do volume
 │   ├── testes/                 10 testes da gold
-│   └── dashboards/             JSON gerado; não edite à mão
+│   ├── dashboards/             JSON gerado; não edite à mão
+│   └── genie/                  JSON gerado; não edite à mão
 ├── scripts/gerar_dashboard.py  fonte do dashboard
+├── scripts/gerar_genie.py      fonte do agente e do benchmark
 ├── llm/                        prompts usados para construir cada etapa
 ├── tests/, fixtures/           estrutura do template, ainda sem testes
 └── .claude/skills/             skills de Databricks para o Claude Code
@@ -283,3 +334,4 @@ o que conferir e o que fazer se der errado:
 | 2 | [Gold](llm/prompt-02-gold.md) | Regras de negócio, três tabelas e testes |
 | 3 | [Job completo](llm/prompt-03-job-completo.md) | Agendamento e causa dos defeitos por IA |
 | 4 | [Dashboard](llm/prompt-04-dashboard.md) | Torre de Controle · Farol |
+| 5 | [Agente](llm/prompt-05-agente.md) | Metric views e Farol · Vendas e Qualidade |

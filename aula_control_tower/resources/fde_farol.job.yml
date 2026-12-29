@@ -1,9 +1,11 @@
-# O job inteiro, toda segunda às 6h (São Paulo). Quatro tarefas:
+# O job inteiro, toda segunda às 6h (São Paulo). Cinco tarefas:
 #   medalhao             atualiza bronze, silver e gold (pipeline fde_medalhao)
 #   depois dela, em paralelo:
 #   conferencia_bronze   compara a bronze com os arquivos do volume
 #   testes_de_qualidade  10 testes da gold; quebra o job se um número não bater
 #   causa_com_ia         classifica por IA os motivos novos de chamado (gold.motivo_causa)
+#   por último:
+#   metricas_governadas  recria as metric views da gold, com a fórmula de cada indicador
 resources:
   jobs:
     fde_farol:
@@ -54,3 +56,13 @@ resources:
               source: WORKSPACE
             parameters:
               catalog: ${var.catalog}
+
+        - task_key: metricas_governadas
+          depends_on:
+            - task_key: testes_de_qualidade
+            - task_key: causa_com_ia
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/metricas/metricas.sql
+              source: WORKSPACE
