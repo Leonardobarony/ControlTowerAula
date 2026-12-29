@@ -39,6 +39,13 @@ junto com ele e ainda não lê nada. Rode `python scripts/conceder_acesso.py` e 
 
 Quem abre precisa de permissão no app. As duas primeiras telas mostram os dados a qualquer pessoa que abrir.
 
+## Visual
+
+- **Amarelo é destaque, com um sentido por tela.** Em Clientes em risco, marca a situação: cheio para "Parou", contorno
+  para "Reduziu". No simulador, marca a diferença e a linha da meta.
+- O título de Clientes em risco é a conclusão, calculada dos dados e dos filtros. Não escreva números à mão nas telas.
+- As cores ficam em `client/src/index.css`. Busca, ordenação e resumo da lista ficam em `client/src/lib/lista.ts`.
+
 ## Quando chegar um mês novo
 
 Atualize `HOJE` em `client/src/lib/periodo.ts` e publique de novo. Todas as outras datas saem dela.

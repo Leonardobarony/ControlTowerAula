@@ -2,7 +2,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   Card,
   GenieChatMessage,
@@ -18,6 +17,9 @@ import {
   useGenieChat,
 } from '@databricks/appkit-ui/react';
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
+import { Titulo } from '@/components/Titulo';
+import { nomeDaColuna, valorDaCelula } from '@/lib/colunas';
 import { numero } from '@/lib/formato';
 import { nomeMes, PERIODO } from '@/lib/periodo';
 
@@ -55,28 +57,23 @@ export function Perguntar() {
   }, [quantidade, status]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">Pergunte ao Farol</h1>
-          <p className="text-muted-foreground">
-            Vendas, metas, clientes, produtos e chamados até {nomeMes(PERIODO.mesAtual)}.
-          </p>
-        </div>
-        <Identidade />
-      </header>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <Titulo
+        titulo="Pergunte ao Farol"
+        texto={`Vendas, metas, clientes, produtos e chamados até ${nomeMes(PERIODO.mesAtual)}.`}
+      />
 
       <Card className="h-[min(44rem,72dvh)] gap-0 overflow-hidden py-0 shadow-none">
         <div ref={conversa} className="relative min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
           {messages.length === 0 && !ocupado && (
             <div className="space-y-3">
               <p className="font-medium">Comece por uma destas perguntas ou escreva a sua.</p>
-              <div className="flex flex-col items-start gap-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {PERGUNTAS.map((pergunta) => (
                   <Button
                     key={pergunta}
                     variant="outline"
-                    className="h-auto py-2 text-left whitespace-normal"
+                    className="h-auto min-h-14 justify-start px-4 py-3 text-left whitespace-normal"
                     onClick={() => sendMessage(pergunta)}
                   >
                     {pergunta}
@@ -119,17 +116,6 @@ export function Perguntar() {
   );
 }
 
-function Identidade() {
-  const [email, setEmail] = useState<string | null>(null);
-  useEffect(() => {
-    fetch('/api/whoami')
-      .then((resposta) => resposta.json())
-      .then((dados: { email: string | null }) => setEmail(dados.email))
-      .catch(() => setEmail(null));
-  }, []);
-  return <Badge variant="secondary">{email ?? 'Usuário não identificado'}</Badge>;
-}
-
 function Balao({ mensagem }: { mensagem: Mensagem }) {
   if (mensagem.role === 'user') {
     return (
@@ -150,14 +136,14 @@ function Balao({ mensagem }: { mensagem: Mensagem }) {
         // Componente oficial só para o texto. O SQL e a tabela vêm abaixo, em português.
         <GenieChatMessage
           message={{ ...mensagem, attachments: [] }}
-          className="[&_[data-slot=avatar]]:hidden [&>div]:max-w-full"
+          className="text-base [&_[data-slot=avatar]]:hidden [&>div]:max-w-full"
         />
       )}
       {consultas.map((anexo, indice) => (
         <div key={anexo.attachmentId ?? indice} className="space-y-3">
           <Resultado dados={anexo.attachmentId ? mensagem.queryResults.get(anexo.attachmentId) : undefined} />
-          <details open className="rounded-md border px-4 py-3 text-sm">
-            <summary className="cursor-pointer font-medium">SQL usado nesta resposta</summary>
+          <details className="rounded-md border px-4 py-3 text-sm">
+            <summary className="cursor-pointer font-medium">Ver o SQL usado nesta resposta</summary>
             <pre className="mt-3 overflow-x-auto font-mono text-xs whitespace-pre-wrap">{anexo.query?.query}</pre>
           </details>
         </div>
@@ -180,7 +166,7 @@ function Resultado({ dados }: { dados: Parameters<typeof transformGenieData>[0] 
           <TableRow>
             {tabela.columns.map((coluna) => (
               <TableHead key={coluna.name} className={coluna.category === 'numeric' ? 'text-right' : ''}>
-                {coluna.name}
+                {nomeDaColuna(coluna.name)}
               </TableHead>
             ))}
           </TableRow>
@@ -190,7 +176,7 @@ function Resultado({ dados }: { dados: Parameters<typeof transformGenieData>[0] 
             <TableRow key={indice}>
               {tabela.columns.map((coluna) => (
                 <TableCell key={coluna.name} className={coluna.category === 'numeric' ? 'text-right' : ''}>
-                  {celula(linha[coluna.name], coluna.category, coluna.name)}
+                  {valorDaCelula(linha[coluna.name], coluna.category, coluna.name)}
                 </TableCell>
               ))}
             </TableRow>
@@ -206,11 +192,10 @@ function Resultado({ dados }: { dados: Parameters<typeof transformGenieData>[0] 
   );
 }
 
-function celula(valor: unknown, categoria: string, coluna: string): string {
-  if (typeof valor !== 'string' && typeof valor !== 'number') return '';
-  // O ano é número, mas não leva ponto de milhar.
-  if (categoria !== 'numeric' || coluna.toLowerCase() === 'ano') return String(valor);
-  return Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+/** Quem vem do simulador já chega com a pergunta escrita. Só envia quando a pessoa pedir. */
+function perguntaPronta(estado: unknown): string {
+  const pergunta = (estado as { pergunta?: unknown } | null)?.pergunta;
+  return typeof pergunta === 'string' ? pergunta : '';
 }
 
 interface EntradaProps {
@@ -220,7 +205,8 @@ interface EntradaProps {
 }
 
 function Entrada({ ocupado, onEnviar, onNova }: EntradaProps) {
-  const [texto, setTexto] = useState('');
+  const estado: unknown = useLocation().state;
+  const [texto, setTexto] = useState(() => perguntaPronta(estado));
   const enviar = () => {
     if (!texto.trim() || ocupado) return;
     onEnviar(texto.trim());

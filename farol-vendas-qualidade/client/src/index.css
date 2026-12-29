@@ -1,35 +1,35 @@
 @import '@databricks/appkit-ui/styles.css';
 
 /*
- * Paleta do Farol, a mesma do dashboard. O app usa sempre este tema (classe "dark" no
+ * Paleta Cardume, a mesma do dashboard. O app usa sempre este tema (classe "dark" no
  * index.html), sem depender da preferência do computador.
- * Verde Cofre #11322B: fundo · Gelo Mineral #E3EBE7: texto e dados · Ouro #D4A845: só o
- * destaque. Texto sobre ouro é verde.
+ * Azul Casco: fundo · Branco Vela: texto e dados · Amarelo Boia: só o destaque.
+ * Texto sobre amarelo é azul. Os outros tons são o Azul Casco mais claro.
  *
  * O seletor é longo de propósito: precisa vencer o ":root:not(.light)" que o AppKit aplica
  * quando o computador está no modo escuro. Só ".dark" perde, e a tela fica preta.
  */
 :root.dark:not(.light) {
-  --background: #11322b;
-  --foreground: #e3ebe7;
-  --card: #173d35;
-  --card-foreground: #e3ebe7;
-  --popover: #173d35;
-  --popover-foreground: #e3ebe7;
-  --primary: #e3ebe7;
-  --primary-foreground: #11322b;
-  --secondary: #23493f;
-  --secondary-foreground: #e3ebe7;
-  --muted: #23493f;
-  --muted-foreground: #b3c5be;
-  --accent: #2c564b;
-  --accent-foreground: #e3ebe7;
+  --background: #0e1a2b;
+  --foreground: #e9f1f5;
+  --card: #16263b;
+  --card-foreground: #e9f1f5;
+  --popover: #16263b;
+  --popover-foreground: #e9f1f5;
+  --primary: #e9f1f5;
+  --primary-foreground: #0e1a2b;
+  --secondary: #20344d;
+  --secondary-foreground: #e9f1f5;
+  --muted: #20344d;
+  --muted-foreground: #afc0ce;
+  --accent: #2a4160;
+  --accent-foreground: #e9f1f5;
   --destructive: #f4a896;
-  --destructive-foreground: #11322b;
-  --border: #35594f;
-  --input: #5d8277;
-  --ring: #d4a845;
-  --destaque: #d4a845;
+  --destructive-foreground: #0e1a2b;
+  --border: #2c425d;
+  --input: #55708e;
+  --ring: #ffc83d;
+  --destaque: #ffc83d;
 }
 
 @theme inline {

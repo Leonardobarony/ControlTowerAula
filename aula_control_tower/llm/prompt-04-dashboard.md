@@ -34,7 +34,7 @@ faltaram dois? Se cada gráfico fizer a sua conta, o dono recebe duas respostas.
   bundle, então o mesmo dashboard serve para outro ambiente sem mudar uma linha.
 - **Taxa é soma dividida por soma.** Atingimento, defeitos por mil: nunca média de taxas. E a divisão só
   usa o que dá para comparar.
-- **Cor é informação.** Verde de fundo, gelo no texto e nos dados, dourado só no que merece atenção. Se
+- **Cor é informação.** Azul de fundo, branco no texto e nos dados, amarelo só no que merece atenção. Se
   tudo é destaque, nada é.
 - **Não edite no workspace.** A mudança vai para o script, o script gera o JSON e o deploy publica.
 
@@ -50,9 +50,9 @@ do passo 1 e os números de controle do passo 3)
   schema de origem ....... gold
   dashboard .............. Torre de Controle · Farol
   período inicial ........ 2026-01-01 a 2026-10-31
-  fundo (60%) ............ Verde Cofre #11322B
-  texto e dados (30%) .... Gelo Mineral #E3EBE7
-  destaque (10%) ......... Ouro Rendimento #D4A845
+  fundo (60%) ............ Azul Casco #0E1A2B
+  texto e dados (30%) .... Branco Vela #E9F1F5
+  destaque (10%) ......... Amarelo Boia #FFC83D
 
 Use as skills databricks-core, databricks-dabs e databricks-aibi-dashboards. Na
 última, leia antes de escrever: 1-widget-specifications, a seção Heatmap de
@@ -115,17 +115,17 @@ pipeline nem no job fde_farol, e não rode o job.
 
 2. As cores, na regra 60-30-10, em uiSettings.theme, com o MESMO valor em light e
    dark:
-   - canvasBackgroundColor e widgetBackgroundColor: Verde Cofre
-   - fontColor e widgetBorderColor: Gelo Mineral (o cartão é só o contorno)
-   - selectionColor: Ouro Rendimento
-   - visualizationColors: Gelo Mineral, Ouro Rendimento e, só se um gráfico
-     precisar de mais séries, tons intermediários entre o verde e o gelo que
+   - canvasBackgroundColor: Azul Casco · widgetBackgroundColor: #16263B
+   - fontColor: Branco Vela · widgetBorderColor: #2C425D (contorno discreto)
+   - selectionColor: Amarelo Boia
+   - visualizationColors: Branco Vela, Amarelo Boia e, só se um gráfico
+     precisar de mais séries, tons intermediários entre o azul e o branco que
      apareçam bem sobre o fundo
-   Nos gráficos: série principal em Gelo; Ouro só no destaque (a linha da meta, a
-   barra de maior valor). Mapa de calor em degradê do Ouro (mais longe da meta)
-   ao Gelo (mais perto). Sem vermelho nem outra cor fora da paleta.
-   Nunca texto dourado sobre Gelo, nem texto Gelo sobre dourado: ficam ilegíveis.
-   Sobre o dourado, o texto é Verde Cofre. Não ponha cor em cartão (counter): o
+   Nos gráficos: série principal em branco; amarelo só no destaque (a linha da meta, a
+   barra de maior valor). Mapa de calor em degradê do amarelo (mais longe da meta)
+   ao branco (mais perto). Sem vermelho nem outra cor fora da paleta.
+   Nunca texto amarelo sobre branco, nem texto branco sobre amarelo: ficam ilegíveis.
+   Sobre o amarelo, o texto é Azul Casco. Não ponha cor em cartão (counter): o
    Databricks não aceita.
 
 3. Antes do deploy, rode TODAS as consultas do dashboard, em paralelo, com o

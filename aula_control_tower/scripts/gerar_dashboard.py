@@ -13,9 +13,12 @@ DESTINO = Path(__file__).resolve().parent.parent / "src" / "dashboards" / "torre
 PERIODO_INICIAL = ("2026-01-01", "2026-10-31")
 
 # Regra 60-30-10
-VERDE = "#11322B"  # 60% · fundo
-GELO = "#E3EBE7"  # 30% · texto e dados
-OURO = "#D4A845"  # 10% · só destaque
+# Paleta Cardume, a mesma do app (farol-vendas-qualidade/client/src/index.css).
+AZUL = "#0E1A2B"  # 60% · Azul Casco: fundo
+BRANCO = "#E9F1F5"  # 30% · Branco Vela: texto e dados
+AMARELO = "#FFC83D"  # 10% · Amarelo Boia: só destaque
+CARTAO = "#16263B"  # Azul Casco mais claro
+CONTORNO = "#2C425D"
 
 NO_PERIODO = "mes BETWEEN :periodo.min AND :periodo.max"
 
@@ -248,7 +251,7 @@ def linha(nome, dados, titulo, eixo, series):
 
 
 def barras(nome, dados, titulo, campo, eixo):
-    """Barras horizontais, da maior para a menor; só a maior em Ouro."""
+    """Barras horizontais, da maior para a menor; só a maior em amarelo."""
     return {
         "name": nome,
         "queries": consulta(dados, ["nome", campo, "destaque"]),
@@ -266,7 +269,7 @@ def barras(nome, dados, titulo, campo, eixo):
                     "fieldName": "destaque",
                     "scale": {
                         "type": "categorical",
-                        "mappings": [{"value": "Maior", "color": OURO}, {"value": "Demais", "color": GELO}],
+                        "mappings": [{"value": "Maior", "color": AMARELO}, {"value": "Demais", "color": BRANCO}],
                     },
                     "legend": {"hide": True},
                 },
@@ -293,7 +296,7 @@ def mapa(nome, dados, titulo):
                     "format": PORCENTO,
                     "scale": {
                         "type": "quantitative",
-                        "colorRamp": {"mode": "custom-sequential", "colors": {"start": OURO, "end": GELO}},
+                        "colorRamp": {"mode": "custom-sequential", "colors": {"start": AMARELO, "end": BRANCO}},
                     },
                 },
             },
@@ -376,8 +379,8 @@ PAGINA_META = pagina(
         (cartao("meta_falta", "meta_cartoes", "falta_mi", "Faltou para a meta", numero(2), MI), 6, 2, 3, 3),
         (cartao("meta_sem_meta", "meta_cartoes", "sem_meta_mi", "Receita sem meta", numero(2), MI), 9, 2, 3, 3),
         (linha("meta_linha", "meta_mensal", "Receita × meta por mês", "R$ milhões",
-               [("receita_mi", "Receita", GELO), ("meta_mi", "Meta", OURO)]), 0, 5, 7, 6),
-        (mapa("meta_mapa", "meta_canal_linha", "Atingimento por canal e linha: mais dourado, mais longe da meta"),
+               [("receita_mi", "Receita", BRANCO), ("meta_mi", "Meta", AMARELO)]), 0, 5, 7, 6),
+        (mapa("meta_mapa", "meta_canal_linha", "Atingimento por canal e linha: mais amarelo, mais longe da meta"),
          7, 5, 5, 6),
         (tabela("meta_tabela", "meta_canal_linha", "Onde faltou mais, da maior falta para a menor", [
             ("nome_canal", "Canal", None),
@@ -427,7 +430,7 @@ PAGINA_PRODUTOS = pagina(
         (cartao("produtos_por_mil", "defeitos_cartoes", "por_mil", "Defeitos por mil unidades vendidas", numero(2)),
          6, 2, 3, 3),
         (cartao("produtos_abertos", "defeitos_cartoes", "em_aberto", "Chamados em aberto", numero(0)), 9, 2, 3, 3),
-        (linha("produtos_linha", "defeitos_mensal", "Defeitos por mês", "Defeitos", [("defeitos", "Defeitos", GELO)]),
+        (linha("produtos_linha", "defeitos_mensal", "Defeitos por mês", "Defeitos", [("defeitos", "Defeitos", BRANCO)]),
          0, 5, 6, 6),
         (barras("produtos_causa", "custo_causa", "Custo de reparo por causa", "custo_mil", "R$ mil"), 6, 5, 6, 6),
         (texto("produtos_nota",
@@ -456,12 +459,12 @@ DASHBOARD = {
     "pages": [PAGINA_META, PAGINA_CLIENTES, PAGINA_PRODUTOS],
     "uiSettings": {
         "theme": {
-            "canvasBackgroundColor": cor(VERDE),
-            "widgetBackgroundColor": cor(VERDE),
-            "widgetBorderColor": cor(GELO),
-            "fontColor": cor(GELO),
-            "selectionColor": cor(OURO),
-            "visualizationColors": [GELO, OURO, "#9DB8AE", "#6F9488"],
+            "canvasBackgroundColor": cor(AZUL),
+            "widgetBackgroundColor": cor(CARTAO),
+            "widgetBorderColor": cor(CONTORNO),
+            "fontColor": cor(BRANCO),
+            "selectionColor": cor(AMARELO),
+            "visualizationColors": [BRANCO, AMARELO, "#AFC0CE", "#6F8BA6"],
             "widgetHeaderAlignment": "LEFT",
         }
     },

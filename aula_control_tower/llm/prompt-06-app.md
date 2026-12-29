@@ -54,7 +54,7 @@ passos 2 a 4 e os números de controle)
   pasta .................. farol-vendas-qualidade/, na RAIZ do repositório
   agente ................. Farol · Vendas e Qualidade
   hoje ................... 2026-10-31
-  cores .................. Verde Cofre #11322B, Gelo Mineral #E3EBE7, Ouro #D4A845
+  cores .................. Azul Casco #0E1A2B, Branco Vela #E9F1F5, Amarelo Boia #FFC83D
 
 Use as skills databricks-core, databricks-apps e databricks-app-design. Leia antes de
 escrever: platform-guide, metric-views, sql-queries, frontend, genie e testing (apps);
@@ -142,11 +142,11 @@ app que já exista no workspace. Leitura direto no SQL warehouse, sem Lakebase.
    - user_api_scopes com genie (dashboards.genie é o nome antigo).
 
    Em todas as telas: português do Brasil, R$ em milhões ou mil conforme o tamanho,
-   carregando, vazio e erro tratados, e uso no celular. Cores nos tokens do tema: verde
-   de fundo, gelo no texto e nos dados, dourado só no destaque. O tema do AppKit usa
+   carregando, vazio e erro tratados, e uso no celular. Cores nos tokens do tema: azul
+   de fundo, branco no texto e nos dados, amarelo só no destaque. O tema do AppKit usa
    :root:not(.light) quando o computador está no modo escuro: use um seletor mais forte
-   (:root.dark:not(.light)) e teste nos dois modos. Texto sobre dourado é
-   verde. Menu com as três telas.
+   (:root.dark:not(.light)) e teste nos dois modos. Texto sobre amarelo é
+   azul. Menu com as três telas.
 
 6. Valide no computador:
    - testes com vitest para a conta do simulador, as datas e a formatação. Se o modelo

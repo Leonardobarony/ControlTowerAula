@@ -758,11 +758,11 @@
                     "mappings": [
                       {
                         "value": "Receita",
-                        "color": "#E3EBE7"
+                        "color": "#E9F1F5"
                       },
                       {
                         "value": "Meta",
-                        "color": "#D4A845"
+                        "color": "#FFC83D"
                       }
                     ]
                   },
@@ -847,8 +847,8 @@
                     "colorRamp": {
                       "mode": "custom-sequential",
                       "colors": {
-                        "start": "#D4A845",
-                        "end": "#E3EBE7"
+                        "start": "#FFC83D",
+                        "end": "#E9F1F5"
                       }
                     }
                   }
@@ -856,7 +856,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Atingimento por canal e linha: mais dourado, mais longe da meta"
+                "title": "Atingimento por canal e linha: mais amarelo, mais longe da meta"
               }
             }
           },
@@ -1319,11 +1319,11 @@
                     "mappings": [
                       {
                         "value": "Maior",
-                        "color": "#D4A845"
+                        "color": "#FFC83D"
                       },
                       {
                         "value": "Demais",
-                        "color": "#E3EBE7"
+                        "color": "#E9F1F5"
                       }
                     ]
                   },
@@ -1407,11 +1407,11 @@
                     "mappings": [
                       {
                         "value": "Maior",
-                        "color": "#D4A845"
+                        "color": "#FFC83D"
                       },
                       {
                         "value": "Demais",
-                        "color": "#E3EBE7"
+                        "color": "#E9F1F5"
                       }
                     ]
                   },
@@ -1912,7 +1912,7 @@
                     "mappings": [
                       {
                         "value": "Defeitos",
-                        "color": "#E3EBE7"
+                        "color": "#E9F1F5"
                       }
                     ]
                   },
@@ -1993,11 +1993,11 @@
                     "mappings": [
                       {
                         "value": "Maior",
-                        "color": "#D4A845"
+                        "color": "#FFC83D"
                       },
                       {
                         "value": "Demais",
-                        "color": "#E3EBE7"
+                        "color": "#E9F1F5"
                       }
                     ]
                   },
@@ -2179,30 +2179,30 @@
   "uiSettings": {
     "theme": {
       "canvasBackgroundColor": {
-        "light": "#11322B",
-        "dark": "#11322B"
+        "light": "#0E1A2B",
+        "dark": "#0E1A2B"
       },
       "widgetBackgroundColor": {
-        "light": "#11322B",
-        "dark": "#11322B"
+        "light": "#16263B",
+        "dark": "#16263B"
       },
       "widgetBorderColor": {
-        "light": "#E3EBE7",
-        "dark": "#E3EBE7"
+        "light": "#2C425D",
+        "dark": "#2C425D"
       },
       "fontColor": {
-        "light": "#E3EBE7",
-        "dark": "#E3EBE7"
+        "light": "#E9F1F5",
+        "dark": "#E9F1F5"
       },
       "selectionColor": {
-        "light": "#D4A845",
-        "dark": "#D4A845"
+        "light": "#FFC83D",
+        "dark": "#FFC83D"
       },
       "visualizationColors": [
-        "#E3EBE7",
-        "#D4A845",
-        "#9DB8AE",
-        "#6F9488"
+        "#E9F1F5",
+        "#FFC83D",
+        "#AFC0CE",
+        "#6F8BA6"
       ],
       "widgetHeaderAlignment": "LEFT"
     }
