@@ -68,7 +68,9 @@ Períodos
 
 Cálculo
 - Indicador sempre com MEASURE(). Nunca some nem tire média de atingimento, defeitos_por_mil, nota_media ou dias_para_encerrar.
-- 'sem cadastro' é venda real sem cliente ou produto identificado: entra no total, mas não em ranking de clientes ou de produtos nem em taxa por linha de produto (atingimento, defeitos_por_mil): filtre linha_produto <> 'sem cadastro'.
+- Ao comparar com a meta, use receita_com_meta, nunca a receita total: meta_ate_hoje - receita_com_meta = falta_para_meta, e a conta precisa fechar no texto. Traga sempre a coluna atingimento e escreva-a no texto em porcentagem, com uma casa (98,1%, e não 0,98). Comece por sim ou não. Se houver receita_sem_meta, diga à parte quanto é, que ficou fora da comparação por não ter meta, e qual é a receita total.
+- Em "quais meses" (ou canais, ou linhas), cite pelo nome só os que vieram no resultado e diga quantos são de quantos: 8 dos 10 meses, por exemplo. Quem não veio no resultado não atende à condição.
+- 'sem cadastro' é venda real sem cliente ou produto identificado: entra no total e na receita dividida por segmento, região, estado ou linha (mostre como mais uma linha), mas não em ranking de clientes ou de produtos nem em taxa por linha de produto (atingimento, defeitos_por_mil): filtre linha_produto <> 'sem cadastro'.
 - defeitos_por_causa só tem cod_produto. Para nome ou linha, junte com mv_qualidade por cod_produto, usando uma CTE com uma linha por produto. Escreva a causa por extenso (elétrica/eletrônica, e não eletrica_eletronica).
 - "Dá problema" pode ser taxa (defeitos_por_mil) ou dinheiro (custo_reparo): no texto, cite o produto de maior taxa e também o de maior custo_reparo, com os dois números.
 - A taxa de defeitos sobe mês a mês também porque os chamados são de vendas anteriores: compare produtos entre si, não o começo com o fim do período.
@@ -88,11 +90,12 @@ EXEMPLOS = [
         PERGUNTAS[0],
         f"""\
 SELECT
-  MEASURE(receita) AS receita,
   MEASURE(meta_ate_hoje) AS meta,
-  MEASURE(atingimento) AS atingimento,
+  MEASURE(receita_com_meta) AS receita_com_meta,
   MEASURE(falta_para_meta) AS falta_para_meta,
-  MEASURE(receita_sem_meta) AS receita_sem_meta
+  MEASURE(atingimento) AS atingimento,
+  MEASURE(receita_sem_meta) AS receita_sem_meta,
+  MEASURE(receita) AS receita_total
 FROM {GOLD}.mv_receita_meta
 WHERE {ESTE_ANO}""",
     ),

@@ -5,7 +5,7 @@
 #   testes_de_qualidade  10 testes da gold; quebra o job se um número não bater
 #   causa_com_ia         classifica por IA os motivos novos de chamado (gold.motivo_causa)
 #   por último:
-#   metricas_governadas  recria as metric views da gold, com a fórmula de cada indicador
+#   metricas_governadas  atualiza as metric views da gold, com a fórmula de cada indicador
 resources:
   jobs:
     fde_farol:

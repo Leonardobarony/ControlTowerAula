@@ -1,0 +1,46 @@
+bundle:
+  name: farol-vendas-qualidade
+
+variables:
+  sql_warehouse_id:
+    description: SQL Warehouse ID
+  genie_space_id:
+    description: Default Genie Space ID
+  genie_space_name:
+    description: Genie Space display name
+
+resources:
+  apps:
+    app:
+      name: "farol-vendas-qualidade"
+      description: "Clientes em risco, simulador da meta e perguntas ao agente Farol"
+      source_code_path: ./
+
+      # Start the app automatically on deploy.
+      lifecycle:
+        started: true
+      user_api_scopes:
+        - genie
+
+      # The resources which this app has access to.
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.sql_warehouse_id}
+            permission: CAN_USE
+        - name: genie-space
+          genie_space:
+            name: ${var.genie_space_name}
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN
+
+targets:
+  default:
+    default: true
+    workspace:
+      host: https://dbc-8bd1c484-d83f.cloud.databricks.com
+
+    variables:
+      sql_warehouse_id: fb882ab40e29c502
+      genie_space_id: 01f203969d001283bccd0eaf625dd449
+      genie_space_name: Farol · Vendas e Qualidade

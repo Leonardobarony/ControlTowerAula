@@ -1,0 +1,9 @@
+{
+  "$schema": "https://databricks.github.io/appkit/schemas/metric-source.schema.json",
+  "metricViews": {
+    "receita_meta": {
+      "source": "fde_desafio.gold.mv_receita_meta",
+      "executor": "app_service_principal"
+    }
+  }
+}

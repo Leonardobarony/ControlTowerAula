@@ -1,0 +1,41 @@
+@import '@databricks/appkit-ui/styles.css';
+
+/*
+ * Paleta do Farol, a mesma do dashboard. O app usa sempre este tema (classe "dark" no
+ * index.html), sem depender da preferência do computador.
+ * Verde Cofre #11322B: fundo · Gelo Mineral #E3EBE7: texto e dados · Ouro #D4A845: só o
+ * destaque. Texto sobre ouro é verde.
+ *
+ * O seletor é longo de propósito: precisa vencer o ":root:not(.light)" que o AppKit aplica
+ * quando o computador está no modo escuro. Só ".dark" perde, e a tela fica preta.
+ */
+:root.dark:not(.light) {
+  --background: #11322b;
+  --foreground: #e3ebe7;
+  --card: #173d35;
+  --card-foreground: #e3ebe7;
+  --popover: #173d35;
+  --popover-foreground: #e3ebe7;
+  --primary: #e3ebe7;
+  --primary-foreground: #11322b;
+  --secondary: #23493f;
+  --secondary-foreground: #e3ebe7;
+  --muted: #23493f;
+  --muted-foreground: #b3c5be;
+  --accent: #2c564b;
+  --accent-foreground: #e3ebe7;
+  --destructive: #f4a896;
+  --destructive-foreground: #11322b;
+  --border: #35594f;
+  --input: #5d8277;
+  --ring: #d4a845;
+  --destaque: #d4a845;
+}
+
+@theme inline {
+  --color-destaque: var(--destaque);
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}

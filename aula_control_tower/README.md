@@ -14,7 +14,7 @@ sozinho toda segunda-feira às 6h (horário de São Paulo).
 
 **Neste documento:** [Como funciona](#como-funciona) · [Dados de origem](#dados-de-origem) ·
 [Camadas](#as-camadas) · [Regras de negócio](#regras-de-negócio) · [Job](#o-job-fde_farol) ·
-[Testes](#testes-e-conferências) · [Dashboard](#o-dashboard) · [Agente](#o-agente) · [Como rodar](#como-rodar) ·
+[Testes](#testes-e-conferências) · [Dashboard](#o-dashboard) · [Agente](#o-agente) · [App](#o-app) · [Como rodar](#como-rodar) ·
 [Manutenção](#manutenção) · [Estrutura](#estrutura-do-repositório)
 
 ## Como funciona
@@ -34,6 +34,9 @@ flowchart LR
     gold --> mv["Metric views<br/>fórmula dos indicadores"]
     mv --> agente["Agente<br/>Farol · Vendas e Qualidade"]
     ia --> agente
+    mv --> app["App<br/>farol-vendas-qualidade"]
+    gold --> app
+    agente --> app
 ```
 
 Cada camada tem uma responsabilidade só:
@@ -167,7 +170,7 @@ flowchart LR
 | `conferencia_bronze` | Compara cada tabela da bronze com os arquivos do volume |
 | `testes_de_qualidade` | Roda os 10 testes da gold |
 | `causa_com_ia` | Classifica os motivos novos e confere o resultado |
-| `metricas_governadas` | Recria as metric views e confere se batem com a gold |
+| `metricas_governadas` | Atualiza as metric views e confere se batem com a gold |
 
 As três do meio rodam em paralelo; `metricas_governadas` só roda se os testes e a causa passarem. Se uma encontrar um número errado, o job falha. Nesse momento a gold já foi
 atualizada: a falha **avisa** do erro, mas não impede que o dashboard mostre os dados novos.
@@ -226,6 +229,20 @@ está no mesmo script e no [prompt 5](llm/prompt-05-agente.md#o-benchmark); rode
 python scripts/gerar_genie.py
 ```
 
+## O app
+
+**farol-vendas-qualidade** fica em [`../farol-vendas-qualidade`](../farol-vendas-qualidade/README.md), com deploy
+próprio, separado deste bundle. Só lê os dados.
+
+| Tela | O que mostra |
+|---|---|
+| **Clientes em risco** | 57 clientes que pararam ou compraram menos da metade: R$ 12,51 mi a menos no trimestre |
+| **Simulador da meta** | Quanto falta para a meta de novembro, com a conta à mostra. É simulação, não previsão |
+| **Perguntar** | O agente, com o SQL de cada resposta |
+
+Quem abre o app vê os dados das duas primeiras telas, mesmo sem acesso às tabelas: quem consulta é o app. Em
+Perguntar, cada pessoa usa o próprio acesso.
+
 ## Como rodar
 
 ### Pré-requisitos
@@ -280,6 +297,10 @@ O destino padrão é `dev`.
 2. Atualize `PERIODO_INICIAL` em `scripts/gerar_dashboard.py` e rode o script.
 3. Atualize `HOJE` em `scripts/gerar_genie.py` e rode o script.
 4. Faça o deploy e execute o job.
+5. Atualize `HOJE` em `farol-vendas-qualidade/client/src/lib/periodo.ts` e publique o app.
+
+**O Simulador da meta parou de abrir.** O app perdeu a leitura de `mv_receita_meta`, o que acontece se a view for
+apagada ou recriada com `CREATE OR REPLACE`. O job usa `ALTER VIEW`, que mantém as permissões. Para devolver, rode `python scripts/conceder_acesso.py` na pasta `farol-vendas-qualidade`.
 
 **A IA classificou um motivo errado.** Corrija na tabela; as próximas execuções não desfazem a correção:
 
@@ -335,3 +356,4 @@ o que conferir e o que fazer se der errado:
 | 3 | [Job completo](llm/prompt-03-job-completo.md) | Agendamento e causa dos defeitos por IA |
 | 4 | [Dashboard](llm/prompt-04-dashboard.md) | Torre de Controle · Farol |
 | 5 | [Agente](llm/prompt-05-agente.md) | Metric views e Farol · Vendas e Qualidade |
+| 6 | [App](llm/prompt-06-app.md) | Clientes em risco, simulador da meta e o agente num app |

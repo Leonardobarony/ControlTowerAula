@@ -1,11 +1,22 @@
 -- A fórmula de cada indicador, num lugar só. O Genie, e quem mais precisar, usa MEASURE(nome).
 -- O catálogo está escrito por extenso porque parâmetro (:catalog) não entra no texto entre $$.
 -- Não use ponto e vírgula dentro do YAML: a tarefa SQL do job corta o arquivo nesse caractere.
+-- Cada view é criada uma vez, numa versão mínima, e o ALTER VIEW traz a definição completa. Não troque
+-- por CREATE OR REPLACE: ele recria a view e apaga as permissões, e o app para de ler.
 
 -- Pergunta do dono: batemos a meta?
-CREATE OR REPLACE VIEW fde_desafio.gold.mv_receita_meta
+CREATE VIEW IF NOT EXISTS fde_desafio.gold.mv_receita_meta
 WITH METRICS
 LANGUAGE YAML
+AS $$
+version: 1.1
+source: fde_desafio.gold.receita_meta_mensal
+measures:
+  - name: linhas
+    expr: COUNT(1)
+$$;
+
+ALTER VIEW fde_desafio.gold.mv_receita_meta
 AS $$
 version: 1.1
 source: fde_desafio.gold.receita_meta_mensal
@@ -55,9 +66,18 @@ measures:
 $$;
 
 -- Pergunta do dono: onde e para quem vendemos?
-CREATE OR REPLACE VIEW fde_desafio.gold.mv_clientes
+CREATE VIEW IF NOT EXISTS fde_desafio.gold.mv_clientes
 WITH METRICS
 LANGUAGE YAML
+AS $$
+version: 1.1
+source: fde_desafio.gold.receita_cliente_mensal
+measures:
+  - name: linhas
+    expr: COUNT(1)
+$$;
+
+ALTER VIEW fde_desafio.gold.mv_clientes
 AS $$
 version: 1.1
 source: fde_desafio.gold.receita_cliente_mensal
@@ -109,9 +129,18 @@ measures:
 $$;
 
 -- Pergunta do dono: qual produto dá problema?
-CREATE OR REPLACE VIEW fde_desafio.gold.mv_qualidade
+CREATE VIEW IF NOT EXISTS fde_desafio.gold.mv_qualidade
 WITH METRICS
 LANGUAGE YAML
+AS $$
+version: 1.1
+source: fde_desafio.gold.qualidade_produto_mensal
+measures:
+  - name: linhas
+    expr: COUNT(1)
+$$;
+
+ALTER VIEW fde_desafio.gold.mv_qualidade
 AS $$
 version: 1.1
 source: fde_desafio.gold.qualidade_produto_mensal

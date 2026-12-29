@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "metricViews": {
+    "receita_meta": {
+      "measures": {
+        "receita": {
+          "type": "decimal",
+          "description": "Receita líquida faturada, em R$. Inclui a receita que não tem meta"
+        },
+        "meta": {
+          "type": "decimal",
+          "description": "Meta de receita, em R$, com os meses futuros. Use para a meta de um mês que ainda não aconteceu"
+        },
+        "meta_ate_hoje": {
+          "type": "decimal",
+          "description": "Meta de receita, em R$, só dos meses que já aconteceram. É a base do atingimento"
+        },
+        "receita_com_meta": {
+          "type": "decimal",
+          "description": "Receita, em R$, só de onde existe meta para comparar. É a base do atingimento"
+        },
+        "atingimento": {
+          "type": "decimal",
+          "description": "Quanto da meta foi atingido, de 0 a 1 (0,98 = 98%). Já ignora meses futuros e receita sem meta. Abaixo de 1 não bateu a meta"
+        },
+        "falta_para_meta": {
+          "type": "decimal",
+          "description": "Quanto faltou para a meta, em R$. Positivo quando faltou, negativo quando passou da meta"
+        },
+        "receita_sem_meta": {
+          "type": "decimal",
+          "description": "Receita, em R$, que não tem meta para comparar. Fica fora do atingimento"
+        }
+      },
+      "dimensions": {
+        "mes": {
+          "type": "date",
+          "description": "Dia 1º do mês da venda"
+        },
+        "ano": {
+          "type": "int",
+          "description": "Ano da venda. 2026 inclui novembro e dezembro, que só têm meta"
+        },
+        "nome_canal": {
+          "type": "string",
+          "description": "Canal de venda"
+        },
+        "linha_produto": {
+          "type": "string",
+          "description": "Linha do produto: Refrigeração, Lavanderia, Cocção, Portáteis ou 'sem cadastro'"
+        }
+      }
+    }
+  }
+}

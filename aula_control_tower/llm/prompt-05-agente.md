@@ -162,7 +162,13 @@ no workspace, nem no "Assistente Comercial Electrolux", que lê outro catálogo.
    - Ano já encerrado, citado sozinho, é o ano inteiro. Só comparação entre anos usa os
      mesmos meses nos dois.
    - Indicador sempre com MEASURE(). Nunca some nem tire média de taxa.
-   - 'sem cadastro' é venda real sem cliente ou produto identificado: entra no total,
+   - Ao comparar com a meta, use receita_com_meta, nunca a receita total: meta_ate_hoje −
+     receita_com_meta = falta_para_meta, e a conta precisa fechar no texto. Traga sempre
+     o atingimento, em porcentagem (98,1%, não 0,98), comece por sim ou não e diga à parte a receita sem meta e a total.
+   - Em "quais meses" (ou canais, ou linhas), cite só os que vieram no resultado e diga
+     quantos são de quantos.
+   - 'sem cadastro' é venda real sem cliente ou produto identificado: entra no total e na
+     receita dividida por segmento, região, estado ou linha,
      mas não em ranking de clientes ou produtos, nem em taxa por linha de produto.
    - defeitos_por_causa só tem cod_produto: para nome ou linha, junte com mv_qualidade
      por cod_produto, já agregada numa CTE com uma linha por produto. Escreva a causa
